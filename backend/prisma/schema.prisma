@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      UserRole @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  videos    Video[]
+
+  @@map("users")
+}
+
+model Video {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  slug        String      @unique
+  filename    String
+  thumbnail   String?
+  duration    Int?        // in seconds
+  fileSize    BigInt
+  mimeType    String
+  status      VideoStatus @default(PROCESSING)
+  views       Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  adminId     String
+  admin       User        @relation(fields: [adminId], references: [id])
+  
+  tags        VideoTag[]
+  analytics   VideoAnalytics[]
+
+  @@map("videos")
+}
+
+model Tag {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+  color       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  videos      VideoTag[]
+
+  @@map("tags")
+}
+
+model VideoTag {
+  videoId String
+  tagId   String
+  
+  video   Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  tag     Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([videoId, tagId])
+  @@map("video_tags")
+}
+
+model VideoAnalytics {
+  id              String   @id @default(cuid())
+  videoId         String
+  ipAddress       String?
+  userAgent       String?
+  watchedDuration Int?     // in seconds
+  createdAt       DateTime @default(now())
+  
+  video           Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@map("video_analytics")
+}
+
+enum UserRole {
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum VideoStatus {
+  PROCESSING
+  READY
+  ERROR
+}
